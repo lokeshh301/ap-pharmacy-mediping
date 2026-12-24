@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import Navbar from './components/Navbar';
 import RemindersDashboard from './components/RemindersDashboard';
 import BillingView from './components/BillingView';
 import PatientsView from './components/PatientsView';
-import { isFirebaseConfigured } from './firebase';
+import LoginView from './components/LoginView';
+import { auth, isFirebaseConfigured } from './firebase';
 import {
   fetchAllData,
   createPatient,
@@ -13,6 +15,9 @@ import {
 
 export default function App() {
   const clinicName = import.meta.env.VITE_CLINIC_NAME || 'AP Pharmacy';
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!isFirebaseConfigured);
+
   const [activeTab, setActiveTab] = useState('reminders');
   const [patients, setPatients] = useState([]);
   const [bills, setBills] = useState([]);
@@ -20,6 +25,20 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (isFirebaseConfigured && !user) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchAllData()
       .then((data) => {
         setPatients(data.patients);
@@ -27,7 +46,7 @@ export default function App() {
         setReminders(data.reminders);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   async function handleAddPatient(patientData) {
     const newPatient = await createPatient(patientData);
@@ -83,6 +102,18 @@ export default function App() {
     );
   }
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (isFirebaseConfigured && !user) {
+    return <LoginView clinicName={clinicName} />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <Navbar
@@ -90,6 +121,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         clinicName={clinicName}
         isDemo={!isFirebaseConfigured}
+        onLogout={isFirebaseConfigured ? () => signOut(auth) : null}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-6">

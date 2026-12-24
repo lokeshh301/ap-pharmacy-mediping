@@ -1,7 +1,7 @@
 import React from 'react';
-import { Bell, Receipt, Users, Activity } from 'lucide-react';
+import { Bell, Receipt, Users, Activity, LogOut } from 'lucide-react';
 
-export default function Navbar({ activeTab, setActiveTab, clinicName, isDemo }) {
+export default function Navbar({ activeTab, setActiveTab, clinicName, isDemo, onLogout }) {
   const navItems = [
     { id: 'reminders', label: 'Reminders', icon: Bell },
     { id: 'billing', label: 'Quick Bill', icon: Receipt },
@@ -26,7 +26,7 @@ export default function Navbar({ activeTab, setActiveTab, clinicName, isDemo }) 
           )}
         </div>
 
-        <nav className="flex items-center gap-2">
+        <nav className="flex items-center gap-2 flex-wrap">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -45,6 +45,16 @@ export default function Navbar({ activeTab, setActiveTab, clinicName, isDemo }) 
               </button>
             );
           })}
+
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-slate-800 text-rose-300 hover:bg-slate-700 transition"
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </nav>
       </div>
     </header>
